@@ -6,7 +6,7 @@ module.exports = defineConfig({
   testDir: './e2e',
   use: { baseURL, channel: 'chrome' },
   webServer: {
-    command: 'npm start',
+    command: 'node e2e/server.js',
     env: { PORT: '4173', TACK_DB: ':memory:' },
     url: baseURL,
     reuseExistingServer: false,

@@ -14,6 +14,7 @@ const collection = insideBoard ? 'boards/' + selected + '/lists' : 'boards';
 const kind = insideBoard ? 'list' : 'board';
 let readOnly = false;
 let membersById = new Map();
+let boardLists = [];
 
 function showPeople(ids) {
   const people = find('#people');
@@ -60,7 +61,6 @@ function edit(action, item, listId) {
   target = item;
   find('#open-comments').hidden = !listId || action !== 'Edit';
   const deleting = action === 'Delete';
-  taskTools.editCard(action, item, listId, deleting);
   find('#action').textContent = action + ' ' + type;
   find('#field-name').textContent = listId ? 'Card title' : insideBoard ? 'List name' : 'Board name';
   input.value = item?.title || '';
@@ -68,6 +68,7 @@ function edit(action, item, listId) {
   if (listId && !deleting) showPeople(item?.assignees || []);
   find('#date-field').hidden = !listId || deleting;
   due.value = item?.due_date || '';
+  taskTools.editCard(action, item, listId, deleting);
   find('#labels').hidden = !listId || deleting;
   labelRows.replaceChildren();
   items.replaceChildren();
@@ -113,6 +114,7 @@ find('dialog form').onsubmit = async event => {
       fields.assignees = [...find('#people').querySelectorAll(':checked')].map(box => Number(box.value));
       fields.description = description.value;
       fields.priority = taskTools.priority();
+      fields.repeat = taskTools.repeat();
       fields.due_date = due.value || null;
       fields.checklist = [...items.children].map(row => ({
         title: row.querySelector('input[type=text]').value.trim(),
@@ -145,6 +147,8 @@ function showCards(column, listId, cards) {
     title.textContent = card.title;
     const priority = taskTools.priorityBadge(card.priority);
     if (priority) title.append(priority);
+    const repeat = taskTools.repeatBadge(card.repeat);
+    if (repeat) title.append(repeat);
     if (card.description.trim()) {
       const preview = document.createElement('span');
       preview.className = 'description-preview';
@@ -236,6 +240,7 @@ function tile(item, cards) {
     card.querySelector('small').textContent = item.role === 'owner' ? 'Owner' : item.role;
     const tile = card.querySelector('article');
     tile.dataset.cover = item.id % 5;
+    tile.dataset.board = item.id;
     const cover = document.createElement('div');
     cover.className = 'cover';
     cover.append(card.querySelector('small'));
@@ -283,10 +288,12 @@ async function renderBoard() {
       find('#share').hidden = board.role !== 'owner';
       find('#open-activity').hidden = false;
       create.hidden = readOnly;
+      voiceControl.show(!readOnly);
     } else {
       await loadInvitations();
     }
     const items = await api(collection);
+    boardLists = insideBoard ? items : [];
     const cards = insideBoard ? await api('boards/' + selected + '/cards') : [];
     const groups = Map.groupBy(taskTools.filterBoard(cards), card => card.list_id);
     grid.replaceChildren();
@@ -302,6 +309,7 @@ async function renderBoard() {
     if (!dialog.open) operation = null;
     if (insideBoard) openLinkedCard(cards);
     taskTools.afterRender();
+    boardChat.afterRender();
   } catch (error) {
     if (error.message === 'Board unavailable.') clearBoard();
     notice.textContent = error.message;
@@ -309,6 +317,7 @@ async function renderBoard() {
 }
 
 window.addEventListener('pagehide', () => {
+  boardChat.reset();
   dialog.close();
   membersById.clear();
   find('#people').replaceChildren();

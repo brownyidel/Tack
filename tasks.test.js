@@ -100,3 +100,18 @@ test('archive freezes files and comments, restore preserves them and logs task c
  const actions=(await(await request(3,'boards/1/activity')).json()).map(row=>row.action);
  for(const action of ['Archived card','Restored card','Duplicated card','Duplicated board']) assert.ok(actions.includes(action),action);
 });
+test('due date changes keep other details and honor permissions, dates and archive state',async t=>{
+ const db=fixture(t);const card=await taskCard();const prefix=`boards/1/lists/1/cards/${card.id}`;const route=prefix+'/due-date';
+ const read=async()=>(await(await request(1,'boards/1/cards')).json())[0];const original=await read();
+ assert.equal((await request(2,route,'PATCH',{due_date:'2028-02-29'})).status,200);
+ assert.deepEqual(await read(),{...original,due_date:'2028-02-29'});
+ assert.deepEqual({...db.prepare('SELECT action,subject FROM board_activity ORDER BY id DESC LIMIT 1').get()},{action:'Changed due date',subject:'Prepare report → 2028-02-29'});
+ for(const due_date of ['2027-02-29','tomorrow',null,undefined,5]) assert.equal((await request(1,route,'PATCH',{due_date})).status,400);
+ assert.equal((await request(3,route,'PATCH',{due_date:'2027-01-05'})).status,403);
+ assert.equal((await request(4,route,'PATCH',{due_date:'2027-01-05'})).status,404);
+ assert.equal((await request(1,`boards/1/lists/2/cards/${card.id}/due-date`,'PATCH',{due_date:'2027-01-05'})).status,404);
+ assert.equal((await read()).due_date,'2028-02-29');
+ assert.equal((await request(1,prefix+'/archive','PATCH',{archived:true})).status,204);
+ assert.equal((await request(1,route,'PATCH',{due_date:'2027-01-05'})).status,404);
+ assert.equal(db.prepare('SELECT due_date FROM cards WHERE id=?').get(card.id).due_date,'2028-02-29');
+});

@@ -70,7 +70,7 @@ test('create, revisit, rename and delete private boards', async ({ page }) => {
     await click('+ New board');
     await page.getByLabel('Board name').fill(name);
     await click('Create');
-    await expect(page.getByRole('link', { name })).toBeVisible();
+    await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
   }
   await page.reload();
   await page.getByText('Lab', { exact: true }).click();

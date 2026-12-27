@@ -27,6 +27,6 @@ test('branding and board search work on desktop and mobile', async ({ page }) =>
   await page.getByRole('searchbox').fill('lab');
   await expect(page.locator('article:visible')).toHaveCount(1);
   await page.getByText('Lab notes').click();
-  await expect(page.getByText('Task')).toBeVisible();
+  await expect(page.getByText('Task', { exact: true })).toBeVisible();
   await checkLogo();
 });

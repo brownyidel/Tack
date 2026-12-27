@@ -12,7 +12,8 @@ function recordActivity(db, boardId, actorId, action, subject) {
 function activityRoutes(router) {
   router.get('/:id/activity', (req, res) => {
     const rows = req.app.locals.db.prepare(`
-      SELECT a.id, a.action, a.subject, a.created_at, u.email AS actor
+      SELECT a.id, a.action, a.subject, a.created_at,
+        CASE WHEN a.action = 'Returned card' THEN 'Tack' ELSE u.email END AS actor
       FROM board_activity a LEFT JOIN users u ON u.id = a.actor_id
       WHERE a.board_id = ? ORDER BY a.id DESC LIMIT 100
     `).all(req.board.id);

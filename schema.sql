@@ -212,3 +212,65 @@ CREATE TABLE IF NOT EXISTS account_contact_details (
   last_name TEXT NOT NULL DEFAULT '' CHECK(length(last_name) <= 60),
   phone TEXT NOT NULL DEFAULT '' CHECK(length(phone) <= 32)
 ) STRICT;
+
+-- Board chat. Ids never repeat, so they double as the live sync and read cursor.
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+  author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  client_id TEXT NOT NULL,
+  body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 2000),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (author_id, board_id, client_id)
+) STRICT;
+CREATE INDEX IF NOT EXISTS chat_by_board ON chat_messages(board_id, id);
+CREATE INDEX IF NOT EXISTS chat_by_author ON chat_messages(author_id, id);
+
+-- Chat mentions keep their own unread flag because the notifications table
+-- only permits card and invitation alerts. The bell combines both.
+CREATE TABLE IF NOT EXISTS chat_mentions (
+  message_id INTEGER NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+  recipient INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  unread INTEGER NOT NULL DEFAULT 1 CHECK(unread IN (0,1)),
+  PRIMARY KEY (message_id, recipient)
+) STRICT;
+CREATE INDEX IF NOT EXISTS chat_mentions_by_user ON chat_mentions(recipient, message_id);
+
+CREATE TABLE IF NOT EXISTS chat_reads (
+  board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  last_read INTEGER NOT NULL,
+  PRIMARY KEY (board_id, user_id)
+) STRICT;
+
+-- New members can read the history without starting with an unread backlog.
+CREATE TRIGGER IF NOT EXISTS start_member_chat AFTER UPDATE OF accepted ON board_members
+WHEN NEW.accepted = 1 AND OLD.accepted = 0
+BEGIN
+  DELETE FROM chat_reads WHERE board_id = NEW.board_id AND user_id = NEW.user_id;
+  INSERT INTO chat_reads (board_id, user_id, last_read)
+    SELECT NEW.board_id, NEW.user_id, COALESCE(MAX(id), 0) FROM chat_messages WHERE board_id = NEW.board_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS clear_member_chat AFTER DELETE ON board_members
+BEGIN
+  DELETE FROM chat_reads WHERE board_id = OLD.board_id AND user_id = OLD.user_id;
+  DELETE FROM chat_mentions WHERE recipient = OLD.user_id
+    AND message_id IN (SELECT id FROM chat_messages WHERE board_id = OLD.board_id);
+END;
+
+-- Recurring cards. next_date is a calendar day in time_zone. If the return list
+-- is deleted, the card comes back in whichever list it is in.
+CREATE TABLE IF NOT EXISTS card_repeats (
+  card_id INTEGER PRIMARY KEY REFERENCES cards(id) ON DELETE CASCADE,
+  frequency TEXT NOT NULL CHECK(frequency IN ('daily','weekly','monthly')),
+  day INTEGER,
+  list_id INTEGER REFERENCES lists(id) ON DELETE SET NULL,
+  time_zone TEXT NOT NULL,
+  next_date TEXT NOT NULL,
+  CHECK(CASE frequency WHEN 'daily' THEN day IS NULL
+    WHEN 'weekly' THEN day IS NOT NULL AND day BETWEEN 0 AND 6
+    ELSE day IS NOT NULL AND day BETWEEN 1 AND 31 END)
+) STRICT;
+CREATE INDEX IF NOT EXISTS repeats_by_date ON card_repeats(next_date);
+CREATE INDEX IF NOT EXISTS repeats_by_list ON card_repeats(list_id);
