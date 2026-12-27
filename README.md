@@ -119,6 +119,26 @@ In comments, choose a member in the mention selector or type `@email@domain`
 Mentioned members receive their normal comment notification labeled **mentioned
 you**, with its direct link and one unread count rather than duplicate alerts.
 
+## Board chat
+
+Every board has a chat. Open it with **Chat** in the board toolbar; the board
+stays usable beside it. Owners and editors can post up to 2,000 characters and
+delete their own messages. Viewers can read. Enter sends and Shift+Enter starts a
+new line. If a message fails to send, Retry never posts it twice.
+
+- **Typing** shows which owner or editor is writing. It is relayed over the live
+  connection, never stored, and expires after five seconds.
+- **Mentions:** type `@` and choose a member, or type `@email@domain`. Mentioned
+  members get a bell alert that links to the message. Other messages do not ring
+  the bell.
+- **Unread counts** appear on the Chat button and on each board in My boards.
+  Messages count as read when the chat is open, the tab is visible and you have
+  scrolled to the latest message. Your own messages never count, and new members
+  start with the existing history marked as read.
+
+Each person can send 20 messages every 10 seconds. Deleting a board deletes its
+chat, and duplicating a board starts with an empty one.
+
 ## Account settings and recovery
 
 Select the avatar in the dashboard header to change your display name or avatar
@@ -139,11 +159,27 @@ No recovery emails, external services, or account costs are required.
 
 Tack follows your device’s light or dark appearance initially. Use the moon/sun switch in the header or on the sign-in page to choose a theme; your preference stays on that browser and synchronizes across tabs.
 
+## Recurring cards
+
+Open a card and set **Repeat** to every day, every week on a weekday, or every month
+on a date. Months without that date use their last day. When the day starts, the
+same card comes back to the end of its **Return to list**, from the archive or any
+other list. Its checklist is unticked and its due date, if it has one, becomes that
+day. Comments, files, labels and assignees stay.
+
+- Archiving does not stop a repeat. Set Repeat to Never or delete the card.
+- The day follows the time zone of the person who last chose the schedule.
+- Tack checks at startup and every minute. If it was off, a card returns once at the
+  next start, however many days it missed.
+- If the return list is deleted, the card returns in whichever list it is in.
+- Duplicating a card or board does not copy the repeat.
+
 ## Task workspace
 
 - Use **My tasks** to see active cards assigned to your account across boards.
 - Use **All cards** to search authorized boards, lists, card titles and descriptions. Filter by priority, assignee, label or due date; board filters temporarily disable drag/reorder to keep hidden cards in position.
-- View deadlines in a monthly **Calendar**, or set a card's priority from No priority, Low, Medium, High or Urgent.
+- View deadlines in a monthly **Calendar**. Drag a card to another visible day to change its due date, or focus it and use Alt (Option on Mac) with the arrow keys: left and right move it a day, up and down a week. Viewers cannot move cards. On touch screens, open the card to change its date.
+- Set a card's priority from No priority, Low, Medium, High or Urgent.
 - **Archive card** hides it from the active board, counts, My tasks, search and calendar. Restore from **Archive** to the original list, at its end. Archived cards keep their details, attachments, assignments, existing comments and notifications. Restore them before editing, adding comments or changing files. Deleting a list or board still permanently deletes all of its cards, including archived cards.
 - **Duplicate card** copies saved title, description, due date, priority, labels and checklist. **Duplicate board**, available to its owner, creates a private copy of its lists and active cards. Copies do not transfer comments, attachments, members, assignments or notifications.
 

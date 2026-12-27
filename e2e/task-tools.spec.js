@@ -83,3 +83,76 @@ test('my tasks, cross-board search, calendar and mobile controls retain navigati
  await page.getByRole('link',{name:'Assigned card'}).click();
  await expect(page.getByLabel('Card title')).toHaveValue('Assigned card');
 });
+test('calendar month navigation crosses the year boundary in both directions',async({page})=>{
+ await page.clock.setFixedTime(new Date(2026,11,15,12));
+ await login(page,'calendar-year@example.org');
+ await page.goto('/dashboard');
+ await page.getByRole('button',{name:'Calendar',exact:true}).click();
+ const month=(year,index)=>page.evaluate(([y,m])=>new Date(y,m,1).toLocaleDateString(undefined,{month:'long',year:'numeric'}),[year,index]);
+ const heading=page.locator('.task-results-heading h2');
+ await expect(heading).toHaveText(await month(2026,11));
+ await page.getByRole('button',{name:'Next month'}).click();
+ await expect(heading).toHaveText(await month(2027,0));
+ await page.getByRole('button',{name:'Previous month'}).click();
+ await expect(heading).toHaveText(await month(2026,11));
+});
+async function calendarCard(page,email,due_date){
+ await page.setViewportSize({width:1280,height:1200}); // Drag source and target must both be on screen.
+ await page.clock.setFixedTime(new Date(2026,11,15,12));
+ await login(page,email);
+ const board=await post(page,'/api/boards',{title:'Deadlines'});
+ const list=await post(page,`/api/boards/${board.id}/lists`,{title:'Plan'});
+ await post(page,`/api/boards/${board.id}/lists/${list.id}/cards`,{title:'Movable card',due_date});
+ return board;
+}
+const openCalendar=async(page,board)=>{await page.goto('/dashboard?board='+board.id);await page.getByRole('button',{name:'Calendar',exact:true}).click();};
+const day=(page,key)=>page.locator('.task-day').filter({has:page.locator(`time[datetime="${key}"]`)});
+const saved=page=>page.waitForResponse(response=>response.url().endsWith('/due-date')&&response.ok());
+const movable=(page,key)=>day(page,key).getByRole('link',{name:'Movable card',exact:true});
+test('calendar cards change due date by drag and keyboard, including across months',async({page})=>{
+ const board=await calendarCard(page,'calendar-move@example.org','2026-12-16');
+ await openCalendar(page,board);
+ await Promise.all([saved(page),movable(page,'2026-12-16').dragTo(day(page,'2026-12-23'))]);
+ await expect(movable(page,'2026-12-23')).toBeVisible();
+ await expect(page.locator('.drop-day,.dragging')).toHaveCount(0);
+ await openCalendar(page,board);
+ await Promise.all([saved(page),movable(page,'2026-12-23').dragTo(day(page,'2027-01-02'))]);
+ await expect(movable(page,'2027-01-02')).toBeFocused();
+ await openCalendar(page,board);
+ await movable(page,'2027-01-02').press('Alt+ArrowUp');
+ await expect(movable(page,'2026-12-26')).toBeFocused();
+ await movable(page,'2026-12-26').press('Alt+ArrowDown');
+ await expect(movable(page,'2027-01-02')).toBeFocused();
+ await movable(page,'2027-01-02').press('Alt+ArrowRight');
+ await expect(movable(page,'2027-01-03')).toBeFocused();
+ const heading=await page.evaluate(()=>new Date(2027,0,1).toLocaleDateString(undefined,{month:'long',year:'numeric'}));
+ await expect(page.locator('.task-results-heading h2')).toHaveText(heading);
+ await page.route('**/due-date',async route=>{await new Promise(done=>setTimeout(done,300));await route.continue();});
+ for(let i=0;i<4;i++) await page.keyboard.press('Alt+ArrowLeft');
+ await expect(movable(page,'2026-12-30')).toBeFocused();
+ await expect(page).toHaveURL(new RegExp('board='+board.id));
+ await expect.poll(async()=>(await(await page.request.get('/api/tasks?view=calendar')).json())[0].due_date).toBe('2026-12-30');
+ await expect(movable(page,'2026-12-30')).toBeFocused();
+});
+test('a failed calendar move goes back and viewers cannot move cards',async({page,browser,baseURL})=>{
+ const board=await calendarCard(page,'calendar-owner@example.org','2026-12-16');
+ await openCalendar(page,board);
+ await page.route('**/due-date',route=>route.fulfill({status:500,json:{error:'Could not save.'}}));
+ await movable(page,'2026-12-16').dragTo(day(page,'2026-12-23'));
+ await expect(page.locator('#notice')).toHaveText('Could not save.');
+ await expect(movable(page,'2026-12-16')).toBeVisible();
+ await expect(movable(page,'2026-12-23')).toHaveCount(0);
+ const context=await browser.newContext({baseURL});const viewer=await context.newPage();
+ await viewer.clock.setFixedTime(new Date(2026,11,15,12));
+ await login(viewer,'calendar-viewer@example.org');
+ expect((await page.request.post(`/api/boards/${board.id}/members`,{data:{email:'calendar-viewer@example.org',role:'viewer'}})).ok()).toBeTruthy();
+ const [invite]=await(await viewer.request.get('/api/boards/invitations')).json();
+ expect((await viewer.request.post('/api/boards/invitations/'+invite.id,{data:{decision:'accept'}})).ok()).toBeTruthy();
+ await openCalendar(viewer,board);
+ let writes=0;viewer.on('request',request=>{if(request.method()==='PATCH')writes++;});
+ await expect(movable(viewer,'2026-12-16')).toHaveAttribute('draggable','false');
+ await movable(viewer,'2026-12-16').press('Alt+ArrowDown');
+ await expect(movable(viewer,'2026-12-16')).toBeVisible();
+ expect(writes).toBe(0);
+ await context.close();
+});

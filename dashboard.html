@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/modern.css">
   <link rel="stylesheet" href="/collaboration.css">
+  <link rel="stylesheet" href="/chat.css">
 
   <link rel="stylesheet" href="/account.css">
   <script defer src="/account-header.js"></script>
@@ -19,6 +20,7 @@
   <script defer src="/comments.js"></script>
   <script defer src="/collaboration.js"></script>
   <script defer src="/notifications.js"></script>
+  <script defer src="/chat.js"></script>
   <script defer src="/live.js"></script>
 </head>
 <body>
@@ -67,6 +69,7 @@
         <span id="role"></span>
         <button id="share" hidden>Share</button>
         <button id="open-activity" type="button" hidden>Activity</button>
+        <button id="open-chat" type="button" aria-controls="chat" aria-expanded="false" hidden>Chat <span id="chat-badge" class="chat-count" hidden></span></button>
         <button id="create" disabled>+ New board</button>
       </div>
     </div>
@@ -189,5 +192,26 @@
       </form>
     </dialog>
   </main>
+  <aside id="chat" aria-labelledby="chat-title" hidden>
+    <div class="chat-top">
+      <h2 id="chat-title">Board chat</h2>
+      <button type="button" id="close-chat" aria-label="Close chat">×</button>
+    </div>
+    <div id="chat-scroll" tabindex="0" role="log" aria-label="Messages">
+      <button type="button" id="chat-older" hidden>Show older messages</button>
+      <p id="chat-empty" hidden>No messages yet.</p>
+      <ol id="chat-list"></ol>
+    </div>
+    <button type="button" id="chat-jump" hidden>Jump to latest</button>
+    <p id="chat-typing"></p>
+    <p id="chat-status" role="status"></p>
+    <p id="chat-viewer" hidden>Viewers can read this chat but not post.</p>
+    <form id="chat-form" hidden>
+      <ul id="chat-picker" role="listbox" aria-label="Mention a board member" hidden></ul>
+      <label for="chat-message">Message</label>
+      <textarea id="chat-message" rows="2" maxlength="2000" placeholder="Write a message. Use @ to mention someone." aria-autocomplete="list" aria-controls="chat-picker"></textarea>
+      <button id="chat-send" disabled>Send</button>
+    </form>
+  </aside>
 </body>
 </html>

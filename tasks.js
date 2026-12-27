@@ -1,5 +1,6 @@
 const { visibleBoards, ownerOnly } = require('./members');
 const { recordActivity } = require('./activity-history');
+const { loadRepeat } = require('./repeats');
 const PRIORITIES = ['none', 'low', 'medium', 'high', 'urgent'];
 const active = alias => `NOT EXISTS (SELECT 1 FROM card_task_details d WHERE d.card_id = ${alias}.id AND d.archived = 1)`;
 
@@ -49,6 +50,7 @@ explorer.get('/', (req, res) => {
   for (const card of cards) {
     card.labels = labels.all(card.id);
     card.assignees = assignees.all(card.id);
+    loadRepeat(db, card);
   }
   res.json(cards);
 });
