@@ -48,13 +48,13 @@ const me = cookie => api('/api/me', undefined, cookie, 'GET');
 
 test('old users migrate safely; profiles are optional, private and validated', async t => {
   const dir = mkdtempSync(path.join(tmpdir(), 'tack-profile-test-'));
-  t.after(() => rmSync(dir, { recursive: true }));
   const file = path.join(dir, 'tack.sqlite');
   const old = new DatabaseSync(file);
   old.exec('CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE UNIQUE, password_hash TEXT NOT NULL) STRICT');
   old.prepare('INSERT INTO users VALUES (?, ?, ?)').run(1, 'alice@example.org', hash);
   old.close();
   const db = fixture(t, openDatabase(file), false);
+  t.after(() => rmSync(dir, { recursive: true }));
   const route = '/api/account/profile';
   const read = cookie => api(route, undefined, cookie, 'GET');
   assert.equal((await read('')).status, 401);

@@ -38,13 +38,16 @@ async function login(req, res) {
   res.cookie('tack', token, { ...options, maxAge: week }).json({ ok: true });
 }
 
-function requireUser(req, res, next) {
-  res.set('Cache-Control', 'no-store');
-  const db = req.app.locals.db;
-  req.user = db.prepare(`
+function sessionUser(db, key) {
+  return db.prepare(`
     SELECT users.id, users.email FROM sessions JOIN users ON users.id = sessions.user_id
     WHERE token_hash = ? AND expires_at > ?
-  `).get(sessionKey(req), Date.now());
+  `).get(key, Date.now());
+}
+
+function requireUser(req, res, next) {
+  res.set('Cache-Control', 'no-store');
+  req.user = sessionUser(req.app.locals.db, sessionKey(req));
   if (req.user) return next();
   if (req.path === '/dashboard' || req.path === '/account') return res.redirect('/login');
   res.sendStatus(401);
@@ -68,4 +71,4 @@ function routes(app) {
   require('./account').routes(app);
 }
 
-module.exports = { routes, sessionKey, requireUser, clearSessionCookie };
+module.exports = { routes, sessionKey, sessionUser, requireUser, clearSessionCookie };

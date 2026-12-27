@@ -6,16 +6,19 @@
   "scripts": {
     "test": "npm run test:unit && npm run test:integration && npm run test:e2e",
     "start": "node server.js",
-    "test:unit": "node --test port.test.js register.test.js auth.test.js labels.test.js checklist.test.js assignments.test.js comments.test.js",
-    "test:integration": "node --test server.test.js database.test.js live.test.js collaboration.test.js account.test.js tasks.test.js",
+    "test:unit": "node --test port.test.js register.test.js auth.test.js labels.test.js checklist.test.js assignments.test.js comments.test.js repeats.test.js",
+    "test:integration": "node --test server.test.js database.test.js live.test.js collaboration.test.js account.test.js tasks.test.js chat.test.js recurring.test.js ai.test.js",
     "test:e2e": "playwright test"
   },
   "type": "commonjs",
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.129",
+    "ai": "^7.1.21",
     "bcryptjs": "^3.0.3",
     "cookie": "^2.0.2",
     "express": "^5.3.0",
-    "ws": "^8.23.4"
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
   },
   "private": true,
   "devDependencies": {

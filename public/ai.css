@@ -1,0 +1,50 @@
+/* AI assistant: a floating panel, full screen on phones. */
+#ai {
+  position: fixed;
+  z-index: 4;
+  right: 20px;
+  bottom: 20px;
+  width: 390px;
+  height: min(600px, calc(100dvh - 110px));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+}
+#ai [hidden], #ai[hidden] { display: none; }
+#ai button { width: auto; margin: 0; }
+#ai p { margin: 0; }
+.ai-top { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.ai-top h2 { flex: 1; margin: 0; font-size: 20px; }
+#ai #ai-new { padding: 6px 10px; font-size: 13px; background: var(--soft); color: var(--accent-ink); }
+#ai #close-ai { padding: 2px 10px; font-size: 22px; line-height: 1.3; background: transparent; color: var(--muted); }
+#ai #close-ai:hover { background: var(--soft); color: var(--text); }
+
+#ai-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px; }
+#ai-intro { color: var(--muted); font-size: 14px; line-height: 1.5; }
+#ai-list { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.ai-turn { padding: 10px 12px; border-radius: 11px; background: var(--soft); overflow-wrap: anywhere; }
+.ai-turn.user { background: var(--accent-wash); }
+.ai-turn.incomplete { background: var(--warning-wash); }
+.ai-turn strong { font-size: 12px; color: var(--muted); }
+.ai-turn p { white-space: pre-wrap; font-size: 15px; line-height: 1.45; }
+.ai-turn a { display: inline-block; margin-top: 8px; color: var(--accent-ink); font-weight: 650; }
+#ai #ai-status { padding: 0 18px 8px; font-size: 13px; color: var(--muted); }
+#ai #ai-status:empty { display: none; }
+
+#ai-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: end; width: 100%; margin: 0; padding: 12px 18px 16px; border-top: 1px solid var(--border); }
+#ai-form label { grid-column: 1 / -1; margin: 0; font-size: 13px; }
+#ai-message { width: 100%; resize: none; padding: 10px 12px; font: inherit; line-height: 1.4; }
+#ai #ai-send { padding: 11px 16px; font-size: 14px; }
+
+@media (max-width: 600px) {
+  #ai { inset: 0; width: auto; height: auto; border: 0; border-radius: 0; }
+}
+/* Keep the board toolbar to two rows on phones now that it holds Ask AI. */
+@media (max-width: 480px) {
+  .boards .board-actions { gap: 6px; }
+  .boards .board-actions button, .board-actions #create { padding-inline: 10px; }
+}

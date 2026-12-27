@@ -11,6 +11,7 @@ function clearBoard() {
   discussion.close();
   dialog.close();
   sharing.close();
+  boardChat.reset();
   find('#activity-history').close();
   find('#open-activity').hidden = true;
   membersById.clear();
@@ -54,6 +55,7 @@ function connectLive() {
   socket.onmessage = event => {
     if (socket !== liveSocket) return;
     const change = JSON.parse(event.data);
+    if (['chat', 'chat-read', 'typing'].includes(change.type)) return boardChat.receive(change);
     refreshAlerts();
     if (change.type === 'notifications') return;
     if (change.type === 'ready') {
@@ -62,6 +64,7 @@ function connectLive() {
       liveState.textContent = 'Live';
       liveState.classList.add('connected');
       if (discussion.open) refreshComments();
+      boardChat.reconnected();
       if (initialLoad) {
         clearTimeout(initialLoad);
         initialLoad = null;

@@ -1,5 +1,6 @@
 const { visibleBoards, ownerOnly } = require('./members');
 const { recordActivity } = require('./activity-history');
+const { loadRepeat } = require('./repeats');
 const PRIORITIES = ['none', 'low', 'medium', 'high', 'urgent'];
 const active = alias => `NOT EXISTS (SELECT 1 FROM card_task_details d WHERE d.card_id = ${alias}.id AND d.archived = 1)`;
 
@@ -16,13 +17,6 @@ function savePriority(db, card, priority) {
       ON CONFLICT(card_id) DO UPDATE SET priority = excluded.priority`).run(card.id, priority);
   }
   return loadPriority(db, card);
-}
-
-function validatePriority(req, res, next) {
-  if (req.body?.priority !== undefined && !PRIORITIES.includes(req.body.priority)) {
-    return res.status(400).json({ error: 'Choose a valid priority.' });
-  }
-  next();
 }
 
 // Reads always start with the boards the current account is allowed to see.
@@ -49,6 +43,7 @@ explorer.get('/', (req, res) => {
   for (const card of cards) {
     card.labels = labels.all(card.id);
     card.assignees = assignees.all(card.id);
+    loadRepeat(db, card);
   }
   res.json(cards);
 });
@@ -132,4 +127,4 @@ function taskRoutes(router) {
   });
 }
 
-module.exports = { active, savePriority, loadPriority, validatePriority, explorer, taskRoutes };
+module.exports = { PRIORITIES, active, savePriority, loadPriority, explorer, taskRoutes };
